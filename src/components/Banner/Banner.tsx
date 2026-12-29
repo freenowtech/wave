@@ -1,4 +1,4 @@
-import React, { ReactNode, useContext, useState } from 'react';
+import React, { ReactNode, useContext, useRef, useState } from 'react';
 import { CSSTransition } from 'react-transition-group';
 import styled, { css } from 'styled-components';
 import { variant } from 'styled-system';
@@ -75,6 +75,37 @@ const bannerVariants = variant({
     }
 });
 
+// Builds a comparable description of the banner content so a dismissed banner can
+// tell whether the parent replaced it with different content.
+const getContentSignature = (node: ReactNode): string => {
+    if (node === null || node === undefined || typeof node === 'boolean') {
+        return '';
+    }
+
+    if (typeof node === 'string' || typeof node === 'number') {
+        return JSON.stringify(node);
+    }
+
+    if (Array.isArray(node)) {
+        return `[${node.map(child => getContentSignature(child)).join(',')}]`;
+    }
+
+    if (React.isValidElement(node)) {
+        const type = node.type as string | { displayName?: string; name?: string };
+        const typeName = typeof type === 'string' ? type : type.displayName ?? type.name ?? 'component';
+        const props = node.props as Record<string, unknown>;
+        const propSignature = Object.keys(props)
+            .filter(key => key !== 'children' && ['string', 'number', 'boolean'].includes(typeof props[key]))
+            .sort()
+            .map(key => `${key}=${JSON.stringify(props[key])}`)
+            .join(' ');
+
+        return `<${typeName} ${propSignature}>${getContentSignature(props.children as ReactNode)}</${typeName}>`;
+    }
+
+    return '';
+};
+
 type DismissFunc = () => void;
 
 interface BannerProps {
@@ -148,8 +179,22 @@ const useBannerDismiss: () => DismissFunc = () => {
 
 const Banner: React.FC<BannerProps> = ({ children, onClose, ...rest }: BannerProps) => {
     const [visible, setVisible] = useState(true);
+    const dismissedContent = useRef<string | null>(null);
+    const contentSignature = getContentSignature([
+        typeof children === 'function' ? children(() => {}) : children,
+        rest.variant,
+        rest.position
+    ]);
+
+    // A dismissed banner stays hidden, unless the parent reuses it for different
+    // content (for example the next banner in a queue), in which case it is shown again.
+    if (!visible && dismissedContent.current !== null && dismissedContent.current !== contentSignature) {
+        dismissedContent.current = null;
+        setVisible(true);
+    }
 
     const dismissFunction = () => {
+        dismissedContent.current = contentSignature;
         setVisible(false);
         if (onClose) {
             setTimeout(() => onClose(), ANIMATION_DURATION);
