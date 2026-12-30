@@ -37,7 +37,7 @@ describe('TabBar.Link', () => {
                 <TabBar.Link href="" onClick={onClick}>
                     Home
                 </TabBar.Link>
-                <TabBar.Link as={Route} onClick={onClick}>
+                <TabBar.Link as={Route} onClick={onClick} aria-current="page">
                     Route
                 </TabBar.Link>
             </TabBar>
@@ -45,6 +45,10 @@ describe('TabBar.Link', () => {
 
         const links = getAllByRole('link');
         expect(links).toHaveLength(2);
+        expect(links[0]).toHaveAttribute('href', '');
+        expect(links[0]).not.toHaveAttribute('aria-current');
+        expect(links[1]).toHaveAttribute('href', '#route');
+        expect(links[1]).toHaveAttribute('aria-current', 'page');
         const checkLink = async (link: HTMLElement) => {
             await user.tab();
             expect(link).toHaveFocus();
