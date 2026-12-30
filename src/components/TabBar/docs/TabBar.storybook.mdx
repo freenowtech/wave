@@ -22,7 +22,9 @@ import * as TabBarStories from './TabBar.stories';
 
 <StyledSystemLinks component="TabBar" supportedProps={['margin']} />
 
-The `TabBar.Link` supports all the props that can be passed to `<a>` tag.
+Use `href` for navigation or pass a router link via `as`. With `onClick` and neither `href` nor `as`, `TabBar.Link`
+renders a `<button type="button">` that supports Enter and Space. For a tablist with associated tab panels,
+use the experimental `Tabs` component.
 
 ## Usage
 
@@ -36,7 +38,7 @@ const TabBarExample = () => {
     return (
         <TabBar my={5}>
             {items.map(it => (
-                <TabBar.Link key={it} href="" onClick={() => setSelected(it)} selected={selected === it}>
+                <TabBar.Link key={it} onClick={() => setSelected(it)} selected={selected === it}>
                     {it}
                 </TabBar.Link>
             ))}
